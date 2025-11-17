@@ -1,0 +1,88 @@
+const puppeteer = require('puppeteer');
+const express = require('express');
+const cors = require('cors');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+async function searchGoogle(query) {
+    console.log('Launching browser...');
+    const browser = await puppeteer.launch({
+        headless: false,
+        executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+        userDataDir: 'C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data\\Profile 1',
+        args: [
+            '--disable-blink-features=AutomationControlled',
+            '--no-first-run',
+            '--no-default-browser-check',
+            '--disable-gpu',
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        ]
+    });
+
+    console.log('Creating new page...');
+    const page = await browser.newPage();
+
+    console.log('Navigating to Google...');
+    await page.goto(`https://www.google.com/search?q=${encodeURIComponent(query)}`, {
+        waitUntil: 'networkidle2',
+        timeout: 30000
+    });
+
+    console.log('Waiting for content...');
+    try {
+        await page.waitForSelector('#m-x-content', {timeout: 10000});
+        await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 1000));
+    } catch (e) {
+        console.log('AI Overview not found, might not be available for this query');
+    }
+
+    console.log('Extracting text...');
+    const text = await page.evaluate(() => {
+        // Remove unnecessary text
+        const removals = "An AI Overview is not available for this searchCan't generate an AI overview right now. Try again later.";
+
+        // We can't drill down further, it's all randomized classes/ids.
+        const container = document.querySelector('#m-x-content');
+        if (!container) return 'No Content';
+
+        return container.textContent.replace(removals, '');
+    });
+
+    await browser.close();
+
+    // Special characters cleanup (If using with an LLM)
+    return text
+        // replace newlines, carriage returns, tabs with space
+        .replace(/[\n\r\t]/g, ' ')
+
+        // remove all other special characters
+        .replace(/[^a-zA-Z0-9.,:;!?$%&()\-\/ ]+/g, '')
+
+        // collapse multiple spaces into one
+        .replace(/\s+/g, ' ')
+
+        // remove leading/trailing spaces
+        .trim();
+}
+
+// Declare endpoint for accepting POST request
+// Pass 'query' to request body for your search.
+app.post('/api/search', async (req, res) => {
+    try {
+        const {query} = req.body;
+        const result = await searchGoogle(query);
+        res.json({result});
+    } catch (error) {
+        res.status(500).json({error: error.message});
+    }
+});
+
+app.listen(3000, () => {
+    // To access this endpoint from docker, use http://host.docker.internal:3000/
+    console.log('Server running on http://localhost:3000');
+});
