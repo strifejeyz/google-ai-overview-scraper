@@ -6,12 +6,32 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Error counter and profile management
+let error_count = 0;
+let current_profile_index = 0;
+const profiles = ['Default', 'Profile 1', 'Profile 2', 'Profile 3', 'Profile 4'];
+
+function GetCurrentProfile() {
+    const profile_name = profiles[current_profile_index];
+    if (profile_name === 'Default') {
+        return 'C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data';
+    }
+    return `C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data\\${profile_name}`;
+}
+function RotateProfile() {
+    current_profile_index = (current_profile_index + 1) % profiles.length;
+    error_count = 0;
+    console.log(`Rotated to ${profiles[current_profile_index]} - Error count reset`);
+}
+
 async function searchGoogle(query) {
+    console.log(`Using profile: ${profiles[current_profile_index]} (Error count: ${error_count})`);
     console.log('Launching browser...');
+
     const browser = await puppeteer.launch({
         headless: false,
         executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        userDataDir: 'C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data\\Profile 3',
+        userDataDir: GetCurrentProfile(),
         args: [
             '--disable-blink-features=AutomationControlled',
             '--no-first-run',
@@ -46,7 +66,8 @@ async function searchGoogle(query) {
     try {
         await page.waitForSelector('#m-x-content', {timeout: 10000});
         await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 1000));
-    } catch (e) {
+    }
+    catch (e) {
         console.log('AI Overview not found, might not be available for this query');
     }
 
@@ -64,6 +85,15 @@ async function searchGoogle(query) {
 
     if (text !== "No Content") {
         console.log("Content Found!!!");
+        error_count = 0; // Reset error count on success
+    }
+    else {
+        error_count++;
+        console.log(`No content found. Error count: ${error_count}`);
+
+        if (error_count >= 3) {
+            RotateProfile();
+        }
     }
 
     await browser.close();
