@@ -11,7 +11,7 @@ async function searchGoogle(query) {
     const browser = await puppeteer.launch({
         headless: false,
         executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        userDataDir: 'C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data\\Profile 1',
+        userDataDir: 'C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data\\Profile 2',
         args: [
             '--disable-blink-features=AutomationControlled',
             '--no-first-run',
@@ -20,12 +20,21 @@ async function searchGoogle(query) {
             '--no-sandbox',
             '--disable-setuid-sandbox',
             '--disable-dev-shm-usage',
-            '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            '--window-position=-2400,-2400' // move it offscreen.
         ]
     });
 
     console.log('Creating new page...');
     const page = await browser.newPage();
+
+    // Minimize the window using CDP
+    const client = await page.target().createCDPSession();
+    const { windowId } = await client.send('Browser.getWindowForTarget');
+    await client.send('Browser.setWindowBounds', {
+        windowId,
+        bounds: { windowState: 'minimized' }
+    });
 
     console.log('Navigating to Google...');
     await page.goto(`https://www.google.com/search?q=${encodeURIComponent(query)}`, {
@@ -52,6 +61,10 @@ async function searchGoogle(query) {
 
         return container.textContent.replace(removals, '');
     });
+
+    if (text !== "No Content") {
+        console.log("Content Found!!!");
+    }
 
     await browser.close();
 
