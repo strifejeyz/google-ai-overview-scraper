@@ -6,24 +6,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Counter to track runs
-let runCounter = 0;
-
 async function searchGoogle(query) {
-    // Increment counter
-    runCounter++;
-
-    // Calculate profile number (cycles through profiles every 99 runs)
-    const profileNumber = Math.floor((runCounter - 1) / 99) + 1;
-    const currentProfilePath = `C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data\\Profile ${profileNumber}`;
-
-    console.log(`Run #${runCounter} - Using Profile ${profileNumber}`);
     console.log('Launching browser...');
-
     const browser = await puppeteer.launch({
         headless: false,
         executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        userDataDir: currentProfilePath,
+        userDataDir: 'C:\\Users\\GrayFox\\AppData\\Local\\Google\\Chrome\\User Data\\Profile 3',
         args: [
             '--disable-blink-features=AutomationControlled',
             '--no-first-run',
@@ -87,6 +75,12 @@ async function searchGoogle(query) {
 
         // remove all other special characters
         .replace(/[^a-zA-Z0-9.,:;!?$%&()\-\/ ]+/g, '')
+
+        // remove base64 image data (including trailing comma)
+        .replace(/data:image\/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+,?/g, '')
+
+        // remove function declarations (loop until all are removed)
+        .replace(/\(function\(\)[^;]*;/gs, '')
 
         // collapse multiple spaces into one
         .replace(/\s+/g, ' ')
