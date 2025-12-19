@@ -26,7 +26,7 @@ const RotateProfile = () => {
   error_count = 0;
   console.log(`Rotated to ${profiles[profile_index]} - Error count reset`);
 }
-const searchGoogle = async (query) => {
+const SearchGoogle = async (query) => {
   console.log(`Using profile: ${profiles[profile_index]} (Error count: ${error_count})`);
   console.log('Launching browser...');
 
@@ -43,7 +43,7 @@ const searchGoogle = async (query) => {
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      '--window-position=-2400,-2400' // move it offscreen.
+      // '--window-position=-2400,-2400' move it offscreen.
     ]
   });
 
@@ -53,10 +53,10 @@ const searchGoogle = async (query) => {
   // Minimize the window using CDP
   const client = await page.target().createCDPSession();
   const {windowId} = await client.send('Browser.getWindowForTarget');
-  await client.send('Browser.setWindowBounds', {
+  /*await client.send('Browser.setWindowBounds', {
     windowId,
     bounds: {windowState: 'minimized'}
-  });
+  });*/
 
   console.log('Navigating to Google...');
   await page.goto(`https://www.google.com/search?q=${encodeURIComponent(query)}`, {
@@ -96,7 +96,7 @@ const searchGoogle = async (query) => {
     }
   }
 
-  await browser.close();
+  /*await browser.close();*/
 
   // Special characters cleanup (If using with an LLM)
   return text
@@ -123,11 +123,15 @@ const searchGoogle = async (query) => {
 // Pass 'query' to request body for your search.
 app.post('/api/search', async (req, res) => {
   try {
+    console.log(req.body)
     const {query} = req.body;
-    const result = await searchGoogle(query);
+    const result = await SearchGoogle(query);
     res.json({result});
   } catch (error) {
-    res.status(500).json({error: error.message});
+    res.status(500).json({
+      result: false,
+      message: error.message
+    });
   }
 });
 
