@@ -31,24 +31,25 @@ const SearchGoogle = async (query) => {
   console.log('Launching browser...');
 
   const browser = await puppeteer.launch({
-    headless: false,
+    // In 2026, 'shell' is the fastest, but 'true' is the most "human-like"
+    headless: true,
     executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     userDataDir: GetCurrentProfile(),
     args: [
       '--disable-blink-features=AutomationControlled',
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--disable-gpu',
+      '--window-size=1920,1080',
+      '--use-gl=desktop', // This is good, it helps spoof hardware
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
-      '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', // Ensure this UA matches a real version of the Chrome executable you're using
       // '--window-position=-2400,-2400' move it offscreen.
     ]
   });
 
   console.log('Creating new page...');
   const page = await browser.newPage();
+  await page.setViewport({ width: 1920, height: 1080 });
 
   // Minimize the window using CDP
   const client = await page.target().createCDPSession();
@@ -96,7 +97,7 @@ const SearchGoogle = async (query) => {
     }
   }
 
-  /*await browser.close();*/
+  await browser.close();
 
   // Special characters cleanup (If using with an LLM)
   return text
